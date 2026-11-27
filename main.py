@@ -19,6 +19,9 @@ ENTRY = "★☆☆☆☆ Monday delivered Tuesday's workload a day early, billed
 # The bounty caps the review at under 200 characters.
 MAX_CHARS = 200
 
+# The harness expects the entry at this name inside the output directory.
+OUTPUT_FILENAME = "entry.txt"
+
 
 def entry_text() -> str:
     """Return the entry line exactly as it must appear in the output."""
@@ -36,9 +39,12 @@ def main() -> None:
     text = entry_text()
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     output_dir.mkdir(parents=True, exist_ok=True)
-    target = output_dir / "entry.txt"
+    target = output_dir / OUTPUT_FILENAME
     # Byte-exact: the file holds exactly the entry line, nothing else.
     target.write_bytes(text.encode("utf-8"))
+    # Read it back: the file on disk must be the entry, byte for byte.
+    if target.read_bytes() != text.encode("utf-8"):
+        raise RuntimeError("entry.txt on disk does not match the entry")
     # The grader collects outputs as another user (65534), so the file
     # itself must be world-readable. Only the file is chmodded here —
     # never the /output directory, which is root-owned.
